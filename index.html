@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LinguaSports Teaching App</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@700&family=Montserrat&display=swap');
+
+body { 
+    margin:0; 
+    font-family:'Montserrat',sans-serif; 
+    background: url('https://images.unsplash.com/photo-1521412644187-c49fa049e84d?auto=format&fit=crop&w=1350&q=80') no-repeat center center fixed; 
+    background-size:cover; 
+    color:white; 
+    overflow-x:hidden; 
+}
+.overlay { 
+    background-color: rgba(0,0,0,0.5); 
+    position:absolute; 
+    width:100%; 
+    height:100%; 
+    top:0; 
+    left:0; 
+    z-index:0; 
+}
+.container { 
+    position:relative; 
+    z-index:1; 
+    text-align:center; 
+    padding:50px; 
+}
+
+h1 { 
+    font-family:'Roboto Slab',serif; 
+    font-size:3em; 
+    margin-bottom:20px; 
+    color: gold; 
+    text-shadow: 2px 2px 5px black;
+}
+
+button { 
+    padding:15px 30px; 
+    margin:10px; 
+    font-size:1em; 
+    border:none; 
+    border-radius:15px; 
+    cursor:pointer; 
+    background: linear-gradient(90deg, #FFD700, #FF8C00); 
+    color:black; 
+    font-weight:bold; 
+    transition:0.3s; 
+    box-shadow: 2px 2px 5px black;
+}
+button:hover { 
+    transform: scale(1.1); 
+    box-shadow: 4px 4px 10px black;
+}
+
+.page { display:none; }
+.active { display:block; }
+
+input, select, textarea { 
+    padding:10px; 
+    margin:10px 0; 
+    width:80%; 
+    border-radius:10px; 
+    border:none; 
+    font-size:1em; 
+}
+
+.progress-container { 
+    background:#222; 
+    border-radius:20px; 
+    width:80%; 
+    margin:20px auto; 
+    height:30px; 
+    overflow:hidden; 
+    border: 2px solid gold;
+}
+.progress-bar { 
+    height:100%; 
+    width:0%; 
+    background: linear-gradient(90deg, #32CD32, #00FA9A); 
+    text-align:right; 
+    line-height:30px; 
+    color:black; 
+    font-weight:bold; 
+    border-radius:20px; 
+    box-shadow: inset 0 0 5px black;
+}
+
+.motivational { 
+    font-size:1.2em; 
+    margin:15px 0; 
+    color:#00FF00; 
+    text-shadow:1px 1px 2px black;
+}
+
+.word-box { 
+    margin:20px; 
+    padding:20px; 
+    background: rgba(0,0,0,0.6); 
+    border-radius:20px; 
+    border: 2px solid gold;
+    text-shadow:1px 1px 2px black;
+}
+.word-box h3 { 
+    color:#FFD700; 
+    font-size:1.8em; 
+}
+</style>
+</head>
+<body>
+<div class="overlay"></div>
+<div class="container">
+
+<!-- Welcome Page -->
+<div id="welcomePage" class="page active">
+<h1>Welcome to LinguaSports!</h1>
+<p>Your sportsman coach is here to help you learn languages!</p>
+<audio id="welcomeAudio" src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"></audio>
+<button onclick="startIntro()">Start</button>
+</div>
+
+<!-- User Info Page -->
+<div id="userInfoPage" class="page">
+<h2>Tell us about yourself</h2>
+<label>What language do you speak?</label><br>
+<input type="text" id="nativeLang"><br>
+<label>Which language do you want to learn?</label><br>
+<select id="targetLang">
+<option value="Spanish">Spanish</option>
+<option value="French">French</option>
+<option value="German">German</option>
+<option value="Italian">Italian</option>
+<option value="Japanese">Japanese</option>
+</select><br>
+<label>How did you hear about us?</label><br>
+<input type="text" id="heardAbout"><br>
+<label>How much do you know about the selected language?</label><br>
+<select id="languageLevel">
+<option value="beginner">Beginner</option>
+<option value="intermediate">Intermediate</option>
+<option value="advanced">Advanced</option>
+</select><br>
+<label>Why are you learning this language?</label><br>
+<textarea id="learningReason"></textarea><br>
+<button onclick="startCategorySelection()">Next</button>
+</div>
+
+<!-- Category Page -->
+<div id="categoryPage" class="page">
+<h2>Select a Category</h2>
+<button onclick="startLesson('Food')">Food</button>
+<button onclick="startLesson('Travel')">Travel</button>
+<button onclick="startLesson('Daily')">Daily</button>
+<button onclick="startLesson('Sports')">Sports</button>
+</div>
+
+<!-- Quiz Page -->
+<div id="quizPage" class="page">
+<h2 id="lessonTitle"></h2>
+<div class="progress-container">
+<div class="progress-bar" id="progressBar">0%</div>
+</div>
+<div class="word-box" id="teachBox"></div>
+<div class="question" id="questionText"></div>
+<div id="options"></div>
+<div class="motivational" id="motivational"></div>
+</div>
+
+</div>
+
+<script>
+let welcomeAudio = document.getElementById('welcomeAudio');
+let currentQuestion = 0;
+let score = 0;
+let currentLesson = [];
+let lessonName = "";
+let targetLang = "";
+
+const correctSound = new Audio('https://www.soundjay.com/buttons/sounds/button-3.mp3');
+const wrongSound = new Audio('https://www.soundjay.com/buttons/sounds/button-10.mp3');
+
+// Extended lessons with 10 questions per category and sports theme sentences
+const lessons = {
+Food: [
+  {teach:{word:"Apple", translation:{Spanish:"Manzana", French:"Pomme", German:"Apfel"}}, question:{options:["Manzana","Pomme","Apfel","Mela"]}},
+  {teach:{word:"Bread", translation:{Spanish:"Pan", French:"Pain", German:"Brot"}}, question:{options:["Pan","Pain","Brot","Pane"]}},
+  {teach:{word:"Milk", translation:{Spanish:"Leche", French:"Lait", German:"Milch"}}, question:{options:["Leche","Lait","Milch","Latte"]}},
+  {teach:{word:"Rice", translation:{Spanish:"Arroz", French:"Riz", German:"Reis"}}, question:{options:["Arroz","Riz","Reis","Riso"]}},
+  {teach:{word:"Cheese", translation:{Spanish:"Queso", French:"Fromage", German:"Käse"}}, question:{options:["Queso","Fromage","Käse","Formaggio"]}},
+  {teach:{word:"Fish", translation:{Spanish:"Pescado", French:"Poisson", German:"Fisch"}}, question:{options:["Pescado","Poisson","Fisch","Pesce"]}},
+  {teach:{word:"Egg", translation:{Spanish:"Huevo", French:"Œuf", German:"Ei"}}, question:{options:["Huevo","Œuf","Ei","Uovo"]}},
+  {teach:{word:"Water", translation:{Spanish:"Agua", French:"Eau", German:"Wasser"}}, question:{options:["Agua","Eau","Wasser","Acqua"]}},
+  {teach:{word:"Orange", translation:{Spanish:"Naranja", French:"Orange", German:"Orange"}}, question:{options:["Naranja","Orange","Orange","Arancia"]}},
+  {teach:{word:"Banana", translation:{Spanish:"Plátano", French:"Banane", German:"Banane"}}, question:{options:["Plátano","Banane","Banane","Banana"]}}
+],
+Travel: [
+  {teach:{word:"Airport", translation:{Spanish:"Aeropuerto", French:"Aéroport", German:"Flughafen"}}, question:{options:["Aeropuerto","Aéroport","Flughafen","Aeroporto"]}},
+  {teach:{word:"Train", translation:{Spanish:"Tren", French:"Train", German:"Zug"}}, question:{options:["Tren","Train","Zug","Treno"]}},
+  {teach:{word:"Ticket", translation:{Spanish:"Boleto", French:"Billet", German:"Fahrkarte"}}, question:{options:["Boleto","Billet","Fahrkarte","Biglietto"]}},
+  {teach:{word:"Passport", translation:{Spanish:"Pasaporte", French:"Passeport", German:"Reisepass"}}, question:{options:["Pasaporte","Passeport","Reisepass","Passaporto"]}},
+  {teach:{word:"Hotel", translation:{Spanish:"Hotel", French:"Hôtel", German:"Hotel"}}, question:{options:["Hotel","Hôtel","Hotel","Albergo"]}},
+  {teach:{word:"Bus", translation:{Spanish:"Autobús", French:"Bus", German:"Bus"}}, question:{options:["Autobús","Bus","Bus","Autobus"]}},
+  {teach:{word:"Map", translation:{Spanish:"Mapa", French:"Carte", German:"Karte"}}, question:{options:["Mapa","Carte","Karte","Mappa"]}},
+  {teach:{word:"Guide", translation:{Spanish:"Guía", French:"Guide", German:"Führer"}}, question:{options:["Guía","Guide","Führer","Guida"]}},
+  {teach:{word:"Beach", translation:{Spanish:"Playa", French:"Plage", German:"Strand"}}, question:{options:["Playa","Plage","Strand","Spiaggia"]}},
+  {teach:{word:"Airport Lounge", translation:{Spanish:"Sala de aeropuerto", French:"Salon de l'aéroport", German:"Flughafenlounge"}}, question:{options:["Sala de aeropuerto","Salon de l'aéroport","Flughafenlounge","Sala d'aeroporto"]}}
+],
+Daily: [
+  {teach:{word:"Morning", translation:{Spanish:"Mañana", French:"Matin", German:"Morgen"}}, question:{options:["Mañana","Matin","Morgen","Mattina"]}},
+  {teach:{word:"Night", translation:{Spanish:"Noche", French:"Nuit", German:"Nacht"}}, question:{options:["Noche","Nuit","Nacht","Notte"]}},
+  {teach:{word:"Breakfast", translation:{Spanish:"Desayuno", French:"Petit-déjeuner", German:"Frühstück"}}, question:{options:["Desayuno","Petit-déjeuner","Frühstück","Colazione"]}},
+  {teach:{word:"Lunch", translation:{Spanish:"Almuerzo", French:"Déjeuner", German:"Mittagessen"}}, question:{options:["Almuerzo","Déjeuner","Mittagessen","Pranzo"]}},
+  {teach:{word:"Dinner", translation:{Spanish:"Cena", French:"Dîner", German:"Abendessen"}}, question:{options:["Cena","Dîner","Abendessen","Cena"]}},
+  {teach:{word:"Exercise", translation:{Spanish:"Ejercicio", French:"Exercice", German:"Übung"}}, question:{options:["Ejercicio","Exercice","Übung","Esercizio"]}},
+  {teach:{word:"Walk", translation:{Spanish:"Caminar", French:"Marcher", German:"Spazieren"}}, question:{options:["Caminar","Marcher","Spazieren","Passeggiare"]}},
+  {teach:{word:"Run", translation:{Spanish:"Correr", French:"Courir", German:"Laufen"}}, question:{options:["Correr","Courir","Laufen","Correre"]}},
+  {teach:{word:"Sleep", translation:{Spanish:"Dormir", French:"Dormir", German:"Schlafen"}}, question:{options:["Dormir","Dormir","Schlafen","Dormire"]}},
+  {teach:{word:"Wake up", translation:{Spanish:"Despertar", French:"Se réveiller", German:"Aufwachen"}}, question:{options:["Despertar","Se réveiller","Aufwachen","Svegliarsi"]}}
+],
+Sports: [
+  {teach:{word:"Football", translation:{Spanish:"Fútbol", French:"Football", German:"Fußball"}}, question:{options:["Fútbol","Football","Fußball","Calcio"]}},
+  {teach:{word:"Basketball", translation:{Spanish:"Baloncesto", French:"Basket-ball", German:"Basketball"}}, question:{options:["Baloncesto","Basket-ball","Basketball","Pallacanestro"]}},
+  {teach:{word:"Tennis", translation:{Spanish:"Tenis", French:"Tennis", German:"Tennis"}}, question:{options:["Tenis","Tennis","Tennis","Tennis"]}},
+  {teach:{word:"Swimming", translation:{Spanish:"Natación", French:"Natation", German:"Schwimmen"}}, question:{options:["Natación","Natation","Schwimmen","Nuoto"]}},
+  {teach:{word:"Running", translation:{Spanish:"Carrera", French:"Course", German:"Laufen"}}, question:{options:["Carrera","Course","Laufen","Corsa"]}},
+  {teach:{word:"Goal", translation:{Spanish:"Gol", French:"But", German:"Tor"}}, question:{options:["Gol","But","Tor","Goal"]}},
+  {teach:{word:"Coach", translation:{Spanish:"Entrenador", French:"Entraîneur", German:"Trainer"}}, question:{options:["Entrenador","Entraîneur","Trainer","Allenatore"]}},
+  {teach:{word:"Referee", translation:{Spanish:"Árbitro", French:"Arbitre", German:"Schiedsrichter"}}, question:{options:["Árbitro","Arbitre","Schiedsrichter","Arbitro"]}},
+  {teach:{word:"Medal", translation:{Spanish:"Medalla", French:"Médaille", German:"Medaille"}}, question:{options:["Medalla","Médaille","Medaille","Medaglia"]}},
+  {teach:{word:"Trophy", translation:{Spanish:"Trofeo", French:"Trophée", German:"Trophäe"}}, question:{options:["Trofeo","Trophée","Trophäe","Trofeo"]}}
+]
+};
+
+function startIntro(){
+  welcomeAudio.play();
+  document.getElementById('welcomePage').classList.remove('active');
+  document.getElementById('userInfoPage').classList.add('active');
+}
+
+function startCategorySelection(){
+  targetLang = document.getElementById('targetLang').value;
+  document.getElementById('userInfoPage').classList.remove('active');
+  document.getElementById('categoryPage').classList.add('active');
+}
+
+function startLesson(category){
+  lessonName = category;
+  currentLesson = lessons[category];
+  currentQuestion = 0;
+  score = 0;
+  document.getElementById('progressBar').style.width = "0%";
+  document.getElementById('progressBar').innerText = "0%";
+  document.getElementById('categoryPage').classList.remove('active');
+  document.getElementById('quizPage').classList.add('active');
+  document.getElementById('lessonTitle').innerText = category + " Lesson ("+targetLang+")";
+  showTeach();
+}
+
+function showTeach(){
+  if(currentQuestion < currentLesson.length){
+    const teach = currentLesson[currentQuestion].teach;
+    let translation = teach.translation[targetLang] || Object.values(teach.translation)[0];
+    document.getElementById('teachBox').innerHTML = `<h3>${teach.word} = ${translation}</h3><p>Example: I love ${teach.word}!</p>`;
+    setTimeout(showQuestion, 1000);
+  } else {
+    document.getElementById('questionText').innerText = `🎉 Lesson Completed! Score: ${score}/${currentLesson.length}`;
+    document.getElementById('options').innerHTML = `<button onclick="startCategorySelection()">Choose Another Category</button>`;
+    document.getElementById('teachBox').innerHTML = "";
+  }
+}
+
+function showQuestion(){
+  if(currentQuestion < currentLesson.length){
+    const q = currentLesson[currentQuestion].question;
+    const teach = currentLesson[currentQuestion].teach;
+    let correctAnswer = teach.translation[targetLang] || Object.values(teach.translation)[0];
+    document.getElementById('questionText').innerText = `What is "${teach.word}" in ${targetLang}?`;
+    let optionsHTML = "";
+    q.options.forEach(opt => {
+      optionsHTML += `<button onclick="checkAnswer('${opt}','${correctAnswer}')">${opt}</button>`;
+    });
+    document.getElementById('options').innerHTML = optionsHTML;
+  }
+}
+
+function checkAnswer(selected, correct){
+  if(selected === correct){
+    score++;
+    correctSound.play();
+    document.getElementById('motivational').innerText = "🏆 Amazing! You're a true sports champion!";
+  } else {
+    wrongSound.play();
+    document.getElementById('motivational').innerText = "💪 Keep trying, train like a pro!";
+  }
+  updateProgress();
+  currentQuestion++;
+  setTimeout(()=>{
+    document.getElementById('motivational').innerText = "";
+    showTeach();
+  }, 1200);
+}
+
+function updateProgress(){
+  let percent = (score / currentLesson.length) * 100;
+  let bar = document.getElementById('progressBar');
+  bar.style.width = percent + "%";
+  bar.innerText = Math.round(percent) + "%";
+}
+</script>
+</body>
+</html>
